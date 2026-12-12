@@ -1,0 +1,78 @@
+Exploring TCP congestion control through Linux network namespaces and iperf3
+The Transmission Control Protocol (TCP) employs congestion control mechanisms to regulate the rate at which data is transmitted into a network. One of the fundamental parameters involved in this process is the Congestion Window (cwnd).
+
+The congestion window dynamically limits the amount of unacknowledged data a TCP sender can have in flight. Its behaviour is closely associated with TCP congestion control algorithms, which aim to utilise available network capacity while responding to signs of network congestion.
+
+In this practical investigation, I created an isolated network environment using Linux network namespaces in Ubuntu running on Windows Subsystem for Linux 2 (WSL2). Using iperf3, I generated TCP traffic between two virtual network endpoints and explored TCP transmission performance and congestion control behaviour.
+
+The experiment was conducted using Ubuntu on WSL2, with two Linux network namespaces interconnected through a virtual Ethernet pair.
+
+Creating an Isolated Network Environment
+Linux network namespaces allow independent network environments to be created within the same Linux system. Each namespace can maintain its own network interfaces, IP addresses, routing tables and network configuration.
+
+For this experiment, two namespaces were used:
+
+client – the TCP traffic-generating endpoint.
+server – the TCP traffic-receiving endpoint.
+
+The namespaces were interconnected using a virtual Ethernet pair, enabling TCP communication between the two endpoints.
+
+The client was configured with the IP address 10.0.0.1/24, while the server was configured with 10.0.0.2/24.
+
+This configuration provided an isolated virtual network in which TCP communication and performance measurements could be conducted without requiring two physical computers.
+
+Establishing TCP Communication
+The TCP server was started inside the server namespace using iperf3.
+
+sudo ip netns exec server iperf3 -s
+This command launches the iperf3 server within the server namespace, where it listens for incoming TCP connections on port 5201.
+
+The client was then executed from the client namespace:
+
+sudo ip netns exec client iperf3 -c 10.0.0.2 -t 30
+This command initiates a TCP connection to the server at 10.0.0.2 and generates traffic for 30 seconds.
+
+The -t 30 parameter specifies the duration of the traffic transmission test.
+
+Understanding the TCP Congestion Window (cwnd)
+The TCP Congestion Window, commonly represented as cwnd, is a sender-side TCP control variable that limits the amount of outstanding data that can be transmitted into the network.
+
+Unlike the receiver's advertised window (rwnd), which helps prevent the receiver from being overwhelmed by incoming data, the congestion window regulates transmission based on the sender's assessment of network congestion.
+
+The amount of data a TCP sender can have in flight is constrained by both the congestion window and the receiver's advertised window.
+
+Why does cwnd change?
+TCP congestion control algorithms dynamically adjust the congestion window based on network conditions and feedback received from the network.
+
+During congestion avoidance, the sender generally increases its congestion window to probe for additional available capacity.
+When congestion is detected, the algorithm may reduce the congestion window or adjust its congestion state.
+Acknowledgements provide feedback that helps the sender regulate transmission.
+
+The precise behaviour depends on the TCP congestion control algorithm being used.
+
+TCP CUBIC
+The experiment used CUBIC, a congestion control algorithm commonly used in Linux.
+
+CUBIC adjusts its congestion window using a cubic growth function based on elapsed time since the most recent congestion event. It is designed to scale effectively in high-bandwidth networks.
+
+Traffic Generation and Performance Observation
+The TCP transmission experiment was conducted using iperf3 for a 30-second period.
+
+The client initiated a TCP connection to the server and transmitted data throughout the test duration.
+
+The experiment reported 61 TCP retransmissions during the transmission.
+
+TCP retransmissions occur when transmitted data needs to be sent again, commonly following indications of packet loss or transmission failure. TCP uses mechanisms such as acknowledgements, retransmission timers and congestion-control responses to maintain reliable data delivery.
+
+The retransmission count reported by iperf3 provides an indication of retransmission activity during the experiment. However, retransmissions alone do not establish the underlying cause of packet loss or congestion.
+
+The test was conducted within the WSL2 virtual networking environment, and the observed results reflect the behaviour of that environment.This experiment provided a practical opportunity to explore TCP congestion control using Ubuntu on WSL2, Linux network namespaces and iperf3.
+
+By establishing a virtual network between two isolated Linux endpoints and generating TCP traffic, I investigated the TCP transmission process, congestion control configuration and the role of the congestion window.
+
+The experiment reinforced the importance of cwnd in regulating TCP transmission and its relationship with network conditions, acknowledgements and congestion control algorithms such as CUBIC.
+
+Extending the experiment through direct monitoring of TCP socket statistics provides an additional opportunity to investigate congestion window dynamics and the behaviour of the Linux TCP stack.
+
+#TCP #ComputerNetworks #TCPCongestionControl #CUBIC #Linux #Ubuntu #WSL2 #iperf3 
+
